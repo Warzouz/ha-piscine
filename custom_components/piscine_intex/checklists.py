@@ -33,6 +33,13 @@ WINTERIZE: tuple[Step, ...] = (
         "cette liste est faite pour ce cas. En cas de gel fort annoncé, suivre les alertes.",
     ),
     Step(
+        "w_supplies",
+        "Réunir le matériel",
+        "Bandelettes de test (pH, chlore), pH moins et pH plus, chlore choc en granulés, "
+        "produit d'hivernage, vinaigre blanc pour la cellule, graisse silicone pour les joints, "
+        "un seau, un balai doux pour la bâche. Vérifier que le coussin d'air tient gonflé.",
+    ),
+    Step(
         "w_temp",
         "Attendre le froid",
         "Commencer quand il fait environ 12 °C dehors et que l'eau est passée sous 13 °C : "

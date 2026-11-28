@@ -109,7 +109,9 @@ class PiscineCoordinator(DataUpdateCoordinator[AnalyzerState]):
             return
         rows = ((response or {}).get(entity_id) or {}).get("forecast")
         self.forecast = parse_forecast(rows)
-        self._forecast_at = now
+        # Au démarrage, la météo peut ne pas être prête : on réessaie à la relève suivante.
+        if self.forecast:
+            self._forecast_at = now
 
     def recompute(self, state: AnalyzerState | None = None) -> None:
         """Recalcule les conseils (après une relève ou un changement de mode)."""
@@ -120,6 +122,7 @@ class PiscineCoordinator(DataUpdateCoordinator[AnalyzerState]):
             dt_util.utcnow(),
             self.max_age,
             salt=self.config_entry.options.get(CONF_SALT, False),
+            checklist=self.store.items,
         )
 
     @property

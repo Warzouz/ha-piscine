@@ -161,7 +161,8 @@ class SummarySensor(PiscineEntity, SensorEntity):
 
     @property
     def native_value(self) -> str:
-        advice = self.coordinator.advice
+        # L'étape en cours d'une checklist est une information, pas un état de l'eau.
+        advice = [a for a in self.coordinator.advice if a.code != "checklist_en_cours"]
         if advice:
             return advice[0].severity.name.lower()
         return "hivernage" if self.coordinator.store.winter_mode else "ok"

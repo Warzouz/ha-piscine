@@ -30,6 +30,13 @@ HARD_FROST_BELOW = -5.0
 BATTERY_LOW = 20
 # Notice du WA510 : ne pas laisser l'appareil dans une eau à moins de 5 °C.
 ANALYZER_MIN_WATER = 5.0
+# Pluie d'une journée (mm) à partir de laquelle la bâche d'hiver se charge d'eau.
+HEAVY_RAIN_MM = 15.0
+SNOW_CONDITIONS = {"snowy", "snowy-rainy"}
+# Jours du mois où le suivi d'hiver est rappelé, et mois où l'analyseur rangé
+# doit être rechargé (notice : tous les 3 mois ; hivernage commencé fin novembre).
+WINTER_CHECK_DAYS = (1, 15)
+ANALYZER_RECHARGE_MONTHS = (2, 5)
 # Le chlore libre est calculé par l'appareil à partir de l'ORP et du pH.
 CHLORINE_NOTE = " Valeur indicative (calculée par l'analyseur) : confirmer avec une bandelette."
 
@@ -50,6 +57,8 @@ class DayForecast:
     day: datetime
     temp_max: float | None
     temp_min: float | None
+    precipitation: float | None = None
+    condition: str | None = None
 
 
 @dataclass(frozen=True)
@@ -86,6 +95,8 @@ def parse_forecast(rows: list[dict[str, Any]] | None) -> list[DayForecast]:
                 day=when,
                 temp_max=_num(row.get("temperature")),
                 temp_min=_num(row.get("templow")),
+                precipitation=_num(row.get("precipitation")),
+                condition=str(row["condition"]) if row.get("condition") else None,
             )
         )
     return out
@@ -116,6 +127,66 @@ FROST_CHECKS = (
 )
 
 
+WINTER_FROST_CHECKS = (
+    "Coussin d'air toujours gonflé et au centre, sous la bâche",
+    "Bâche tendue, cordon serré, pas de poche d'eau dessus",
+    "Pompe, filtre, tuyaux et analyseur bien rangés hors gel",
+    "Ne pas casser la glace si l'eau gèle : les éclats abîment le liner",
+)
+
+
+def _winter_advice(week: list[DayForecast], now: datetime, done: bool) -> list[Advice]:
+    """Conseils propres à l'hivernage : charge sur la bâche et suivi régulier."""
+    out: list[Advice] = []
+    soon = [d for d in week if d.day <= now + timedelta(days=3)]
+    snow = next((d for d in soon if d.condition in SNOW_CONDITIONS), None)
+    rain = max((d.precipitation or 0.0 for d in soon), default=0.0)
+    if snow is not None or rain >= HEAVY_RAIN_MM:
+        what = (
+            f"Neige annoncée le {snow.day:%d/%m}"
+            if snow is not None
+            else f"Forte pluie annoncée ({_fmt(rain)} mm sur une journée)"
+        )
+        out.append(
+            Advice(
+                code="bache_neige" if snow is not None else "bache_pluie",
+                severity=Severity.ACTION,
+                title="Bâche à dégager après " + ("la neige" if snow is not None else "la pluie"),
+                message=(
+                    f"{what}. Ensuite, enlever ce qui s'accumule sur la bâche d'hiver : "
+                    "le poids tire sur le cordon et sur la structure."
+                ),
+                url=DOC_HIVERNAGE,
+                checks=(
+                    "Pousser l'eau ou la neige vers le bord avec un balai doux, sans monter dessus",
+                    "Vérifier que le coussin d'air est toujours gonflé",
+                    "Resserrer le cordon de la bâche",
+                ),
+            )
+        )
+    local = now.astimezone()
+    if done and local.day in WINTER_CHECK_DAYS:
+        checks = [
+            "Enlever l'eau et les feuilles de la bâche",
+            "Vérifier le cordon de la bâche et le coussin d'air",
+            "Soulever un coin : l'eau doit rester claire, sans odeur ni dépôt vert",
+            "Contrôler que les deux vannes ne fuient pas",
+        ]
+        if local.day == 1 and local.month in ANALYZER_RECHARGE_MONTHS:
+            checks.append("Recharger l'analyseur rangé et remouiller les capuchons des capteurs")
+        out.append(
+            Advice(
+                code="suivi_hiver",
+                severity=Severity.ACTION,
+                title="Contrôle d'hiver de la piscine",
+                message="Tour de contrôle des 15 jours, 5 minutes.",
+                url=DOC_HIVERNAGE,
+                checks=tuple(checks),
+            )
+        )
+    return out
+
+
 def compute(
     state: AnalyzerState | None,
     winter_mode: bool,
@@ -123,6 +194,7 @@ def compute(
     now: datetime,
     max_age: timedelta,
     salt: bool = False,
+    checklist: list[dict[str, Any]] | None = None,
 ) -> list[Advice]:
     """Calcule les conseils du moment, du plus urgent au moins urgent."""
     advice: list[Advice] = []
@@ -149,7 +221,29 @@ def compute(
                     "Vérifier la protection de la piscine contre le gel."
                 ),
                 url=DOC_HIVERNAGE_HORS_SOL,
-                checks=FROST_CHECKS if not winter_mode else FROST_CHECKS[2:4],
+                checks=FROST_CHECKS if not winter_mode else WINTER_FROST_CHECKS,
+            )
+        )
+
+    steps = [
+        item
+        for item in checklist or []
+        if item.get("key") and item["key"] != "w_winter_checks"
+    ]
+    todo = [item for item in steps if not item.get("done")]
+    total = len(steps)
+    if todo:
+        advice.append(
+            Advice(
+                code="checklist_en_cours",
+                severity=Severity.INFO,
+                title=f"Prochaine étape : {todo[0]['summary']}",
+                message=(
+                    f"{'Mise en hivernage' if winter_mode else 'Remise en route'} : "
+                    f"{total - len(todo)} étape(s) faite(s) sur {total}. "
+                    f"{todo[0].get('description') or ''}"
+                ).strip(),
+                url=DOC_HIVERNAGE if winter_mode else None,
             )
         )
 
@@ -167,6 +261,7 @@ def compute(
                     url=DOC_HIVERNAGE,
                 )
             )
+        advice.extend(_winter_advice(week, now, done=bool(steps) and not todo))
         return _sorted(advice)
 
     # --- Saison : analyseur ---

@@ -111,7 +111,7 @@ def test_frost_in_winter_mode_is_shorter():
     advice = run(None, winter=True, forecast=week(4, -2))
     assert codes(advice) == ["gel_prevu"]
     assert advice[0].severity is Severity.ACTION
-    assert len(advice[0].checks) == 2
+    assert len(advice[0].checks) == 4
 
 
 def test_suggest_reopening():
@@ -139,3 +139,39 @@ def test_as_dict_is_serialisable():
 
     advice = run(make_device(**{"108": 790}))
     assert json.dumps([a.as_dict() for a in advice])
+
+
+def _steps(done: int):
+    from custom_components.piscine_intex.checklists import WINTERIZE
+
+    return [
+        {"key": s.key, "summary": s.summary, "description": s.description, "done": i < done}
+        for i, s in enumerate(WINTERIZE)
+    ]
+
+
+def test_next_step_is_shown_while_winterizing():
+    advice = compute(None, True, week(12, 3), NOW, MAX_AGE, checklist=_steps(4))
+    assert codes(advice) == ["checklist_en_cours"]
+    assert "pH" in advice[0].title and "4 étape(s) faite(s) sur 16" in advice[0].message
+
+
+def test_cover_alert_on_heavy_rain_and_snow():
+    rain = [DayForecast(NOW + timedelta(days=1), 9, 4, precipitation=22.0)]
+    assert codes(compute(None, True, rain, NOW, MAX_AGE)) == ["bache_pluie"]
+    snow = [DayForecast(NOW + timedelta(days=2), 2, 1, condition="snowy")]
+    assert codes(compute(None, True, snow, NOW, MAX_AGE)) == ["bache_neige"]
+    far = [DayForecast(NOW + timedelta(days=6), 9, 4, precipitation=40.0)]
+    assert compute(None, True, far, NOW, MAX_AGE) == []
+
+
+def test_winter_check_twice_a_month_once_checklist_done():
+    done = _steps(99)
+    first = datetime(2027, 2, 1, 9, tzinfo=timezone.utc)
+    advice = compute(None, True, [], first, MAX_AGE, checklist=done)
+    assert codes(advice) == ["suivi_hiver"]
+    assert any("Recharger l'analyseur" in c for c in advice[0].checks)
+    other = datetime(2027, 2, 7, 9, tzinfo=timezone.utc)
+    assert compute(None, True, [], other, MAX_AGE, checklist=done) == []
+    # Tant que la mise en hivernage n'est pas finie, pas de rappel de suivi.
+    assert codes(compute(None, True, [], first, MAX_AGE, checklist=_steps(3))) == ["checklist_en_cours"]
