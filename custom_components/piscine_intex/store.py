@@ -8,7 +8,7 @@ import uuid
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.storage import Store
 
-from .checklists import Step, items_for, legacy_key
+from .checklists import SUPPLIES, Step, items_for, legacy_key
 from .const import DOMAIN
 
 STORAGE_VERSION = 1
@@ -31,17 +31,25 @@ class PoolStore:
         self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry_id}")
         self.winter_mode = False
         self.items: list[dict[str, Any]] = []
+        self.supplies: list[dict[str, Any]] = []
         self._listeners: list[Callable[[], None]] = []
 
     async def async_load(self) -> None:
-        data = await self._store.async_load()
-        if data:
-            self.winter_mode = bool(data.get("winter_mode", False))
-            self.items = list(data.get("items", []))
-            if self._refresh_steps():
-                self._store.async_delay_save(
-                    lambda: {"winter_mode": self.winter_mode, "items": self.items}, 1
-                )
+        data = await self._store.async_load() or {}
+        self.winter_mode = bool(data.get("winter_mode", False))
+        self.items = list(data.get("items", []))
+        changed = self._refresh_steps()
+        if "supplies" in data:
+            self.supplies = list(data["supplies"])
+        else:
+            # Première fois : liste de départ, tout « à contrôler ».
+            self.supplies = [_item(step) for step in SUPPLIES]
+            changed = True
+        if changed:
+            await self._store.async_save(self._data())
+
+    def _data(self) -> dict[str, Any]:
+        return {"winter_mode": self.winter_mode, "items": self.items, "supplies": self.supplies}
 
     def _refresh_steps(self) -> bool:
         """Aligne la liste en cours sur le texte actuel des étapes.
@@ -82,9 +90,7 @@ class PoolStore:
 
     @callback
     def _changed(self) -> None:
-        self._store.async_delay_save(
-            lambda: {"winter_mode": self.winter_mode, "items": self.items}, 1
-        )
+        self._store.async_delay_save(self._data, 1)
         for listener in list(self._listeners):
             listener()
 
@@ -97,9 +103,14 @@ class PoolStore:
         self.items = [_item(step) for step in items_for(winter_mode)]
         self._changed()
 
+    def _list(self, supplies: bool) -> list[dict[str, Any]]:
+        return self.supplies if supplies else self.items
+
     @callback
-    def async_add(self, summary: str, description: str | None = None) -> None:
-        self.items.append(
+    def async_add(
+        self, summary: str, description: str | None = None, supplies: bool = False
+    ) -> None:
+        self._list(supplies).append(
             {
                 "uid": uuid.uuid4().hex,
                 "key": None,
@@ -117,8 +128,9 @@ class PoolStore:
         summary: str | None,
         done: bool | None,
         description: str | None = None,
+        supplies: bool = False,
     ) -> None:
-        for item in self.items:
+        for item in self._list(supplies):
             if item["uid"] == uid:
                 if summary is not None:
                     item["summary"] = summary
@@ -129,8 +141,12 @@ class PoolStore:
         self._changed()
 
     @callback
-    def async_delete(self, uids: list[str]) -> None:
-        self.items = [item for item in self.items if item["uid"] not in uids]
+    def async_delete(self, uids: list[str], supplies: bool = False) -> None:
+        kept = [item for item in self._list(supplies) if item["uid"] not in uids]
+        if supplies:
+            self.supplies = kept
+        else:
+            self.items = kept
         self._changed()
 
     @property

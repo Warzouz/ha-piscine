@@ -209,3 +209,31 @@ def test_old_checklist_is_upgraded_and_keeps_ticks():
     uids = [item["uid"] for item in store.items]
     assert store._refresh_steps() is False
     assert [item["uid"] for item in store.items] == uids
+
+
+async def test_supplies_list(hass, entry, client):
+    from custom_components.piscine_intex.checklists import SUPPLIES
+
+    await setup(hass, entry)
+    todo = f"todo.{P}_supplies"
+    assert hass.states.get(todo).state == str(len(SUPPLIES))
+    await hass.services.async_call(
+        "todo", "add_item", {"entity_id": todo, "item": "Anti-algues"}, blocking=True
+    )
+    items = await hass.services.async_call(
+        "todo", "get_items", {"entity_id": todo}, blocking=True, return_response=True
+    )
+    rows = items[todo]["items"]
+    assert rows[-1]["summary"] == "Anti-algues"
+    await hass.services.async_call(
+        "todo", "update_item", {"entity_id": todo, "item": rows[0]["uid"], "status": "completed"},
+        blocking=True,
+    )
+    await hass.services.async_call(
+        "todo", "remove_item", {"entity_id": todo, "item": rows[1]["uid"]}, blocking=True
+    )
+    state = hass.states.get(todo)
+    assert state.state == str(len(SUPPLIES) - 1)
+    assert rows[0]["summary"] not in state.attributes["a_racheter"]
+    # La checklist d'hivernage n'est pas touchée par la liste des produits.
+    assert hass.states.get(f"todo.{P}_checklist").state == "0"

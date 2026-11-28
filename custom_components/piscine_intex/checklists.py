@@ -207,6 +207,23 @@ REOPEN: tuple[Step, ...] = (
     ),
 )
 
+# Produits et petit matériel à garder en stock. Dans la liste, une ligne cochée
+# veut dire « en stock », une ligne décochée « à racheter ».
+SUPPLIES: tuple[Step, ...] = (
+    Step("s_strips", "Bandelettes de test", "pH, chlore, alcalinité, stabilisant. Regarder la date de péremption : périmées, elles donnent des valeurs fausses."),
+    Step("s_ph_minus", "pH moins", "Pour redescendre le pH sous 7,6. Le produit le plus utilisé avec un stérilisateur au sel, qui fait monter le pH."),
+    Step("s_ph_plus", "pH plus", "Pour remonter un pH passé sous 7,2."),
+    Step("s_shock", "Chlore choc (granulés)", "Eau verte, gros orage, mise en hivernage et remise en route. À dissoudre dans un seau avant de verser."),
+    Step("s_winter", "Produit d'hivernage", "Un bidon par hiver, dose de l'étiquette pour 17 m³."),
+    Step("s_salt", "Sel pour piscine", "Pur à 99,8 %, jamais iodé. Environ 3 kg par m³ d'eau rajoutée ; code 91 sur le stérilisateur quand il en manque."),
+    Step("s_stabilizer", "Stabilisant", "Acide cyanurique, cible 20 à 40 mg/L : protège le chlore du soleil."),
+    Step("s_vinegar", "Vinaigre blanc", "Détartrage de la cellule du stérilisateur : trempage 1 h, puis rinçage."),
+    Step("s_grease", "Graisse silicone", "Pour les joints de la pompe et du filtre avant le rangement d'hiver."),
+    Step("s_balls", "Balles filtrantes de rechange", "À remplacer quand elles restent grises ou tassées après lavage."),
+    Step("s_calibration", "Solutions d'étalonnage", "Pour les sondes pH et ORP de l'analyseur, à étalonner tous les 4 mois en saison."),
+    Step("s_patch", "Rustines pour liner", "Kit de réparation pour une fuite du liner ou du coussin d'air."),
+)
+
 # Titres de la version 1.0 (sans détail ni clé) → clé de l'étape actuelle.
 # Sert à garder les cases déjà cochées quand la checklist est mise à jour.
 LEGACY_KEYS: dict[str, str] = {

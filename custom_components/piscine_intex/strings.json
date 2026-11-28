@@ -91,6 +91,9 @@
     "todo": {
       "checklist": {
         "name": "Checklist"
+      },
+      "supplies": {
+        "name": "Produits"
       }
     }
   }
