@@ -61,8 +61,7 @@
         "name": "Dernière mesure"
       },
       "advice": {
-        "name": "Conseils",
-        "unit_of_measurement": "conseils"
+        "name": "Conseils"
       },
       "status": {
         "name": "État",

@@ -108,7 +108,7 @@ def _week(forecast: list[DayForecast], now: datetime) -> list[DayForecast]:
 
 
 FROST_CHECKS = (
-    "Filtration : la faire tourner la nuit (hors-gel) ou, si elle est arrêtée, vider pompe, filtre et tuyaux",
+    "Filtration : la faire tourner la nuit (hors-gel) ou, si elle est arrêtée, vider pompe, cuve du filtre et tuyaux",
     "Ranger à l'abri du gel la pompe et le filtre s'ils sont démontés",
     "Mettre en place le flotteur ou coussin d'hivernage (compensateur de glace)",
     "Vérifier que la bâche est bien tendue et fixée",

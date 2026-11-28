@@ -61,8 +61,7 @@
         "name": "Last measurement"
       },
       "advice": {
-        "name": "Advice",
-        "unit_of_measurement": "tips"
+        "name": "Advice"
       },
       "status": {
         "name": "Status",
