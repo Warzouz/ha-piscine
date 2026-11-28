@@ -1,0 +1,98 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Compte Intex Link",
+        "description": "Identifiants de l'application Intex Link. Le mot de passe n'est pas conservé en clair.",
+        "data": {
+          "email": "E-mail",
+          "password": "Mot de passe",
+          "country_code": "Indicatif du pays (33 pour la France)"
+        }
+      },
+      "legacy": {
+        "title": "Reprendre le compte existant",
+        "description": "L'ancienne intégration Intex Pool utilise déjà le compte {email}. Valider pour reprendre ce compte."
+      },
+      "reauth_confirm": {
+        "title": "Reconnexion",
+        "description": "Le compte {email} a refusé la connexion. Saisir le mot de passe.",
+        "data": {
+          "password": "Mot de passe"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "E-mail ou mot de passe refusé.",
+      "cannot_connect": "Cloud Intex injoignable. Réessayer dans quelques minutes.",
+      "no_analyzer": "Aucun analyseur d'eau trouvé sur ce compte.",
+      "unknown": "Erreur inattendue."
+    },
+    "abort": {
+      "already_configured": "Cet analyseur est déjà configuré.",
+      "reauth_successful": "Reconnexion réussie."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Réglages de la piscine",
+        "data": {
+          "scan_interval": "Relève du cloud (minutes)",
+          "max_age": "Âge maximal d'une mesure (heures)",
+          "weather_entity": "Météo utilisée pour les conseils",
+          "salt_system": "Piscine traitée au sel"
+        },
+        "data_description": {
+          "max_age": "Passé ce délai sans nouvelle mesure, les valeurs deviennent indisponibles au lieu de rester figées."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "free_chlorine": {
+        "name": "Chlore libre"
+      },
+      "orp": {
+        "name": "ORP"
+      },
+      "last_report": {
+        "name": "Dernière mesure"
+      },
+      "advice": {
+        "name": "Conseils",
+        "unit_of_measurement": "conseils"
+      },
+      "status": {
+        "name": "État",
+        "state": {
+          "ok": "Tout va bien",
+          "info": "Information",
+          "conseil": "À prévoir",
+          "action": "Action à faire",
+          "urgent": "Urgent",
+          "hivernage": "En hivernage"
+        }
+      }
+    },
+    "binary_sensor": {
+      "online": {
+        "name": "Connexion"
+      },
+      "stale": {
+        "name": "Mesures périmées"
+      }
+    },
+    "switch": {
+      "winter_mode": {
+        "name": "Mode hivernage"
+      }
+    },
+    "todo": {
+      "checklist": {
+        "name": "Checklist"
+      }
+    }
+  }
+}

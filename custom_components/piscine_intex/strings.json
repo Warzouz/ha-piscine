@@ -1,0 +1,98 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Intex Link account",
+        "description": "Credentials of the Intex Link app. The password is not stored in clear text.",
+        "data": {
+          "email": "Email",
+          "password": "Password",
+          "country_code": "Country calling code (33 for France)"
+        }
+      },
+      "legacy": {
+        "title": "Reuse existing account",
+        "description": "The former Intex Pool integration already uses the account {email}. Submit to reuse it."
+      },
+      "reauth_confirm": {
+        "title": "Sign in again",
+        "description": "The account {email} rejected the sign-in. Enter the password.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Email or password rejected.",
+      "cannot_connect": "Intex cloud unreachable. Try again in a few minutes.",
+      "no_analyzer": "No water analyzer found on this account.",
+      "unknown": "Unexpected error."
+    },
+    "abort": {
+      "already_configured": "This analyzer is already configured.",
+      "reauth_successful": "Signed in again."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Pool settings",
+        "data": {
+          "scan_interval": "Cloud polling (minutes)",
+          "max_age": "Maximum age of a measurement (hours)",
+          "weather_entity": "Weather used for advice",
+          "salt_system": "Salt water pool"
+        },
+        "data_description": {
+          "max_age": "After this delay without a new measurement, values become unavailable instead of staying frozen."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "free_chlorine": {
+        "name": "Free chlorine"
+      },
+      "orp": {
+        "name": "ORP"
+      },
+      "last_report": {
+        "name": "Last measurement"
+      },
+      "advice": {
+        "name": "Advice",
+        "unit_of_measurement": "tips"
+      },
+      "status": {
+        "name": "Status",
+        "state": {
+          "ok": "All good",
+          "info": "Information",
+          "conseil": "To plan",
+          "action": "Action needed",
+          "urgent": "Urgent",
+          "hivernage": "Winterized"
+        }
+      }
+    },
+    "binary_sensor": {
+      "online": {
+        "name": "Connection"
+      },
+      "stale": {
+        "name": "Stale measurements"
+      }
+    },
+    "switch": {
+      "winter_mode": {
+        "name": "Winter mode"
+      }
+    },
+    "todo": {
+      "checklist": {
+        "name": "Checklist"
+      }
+    }
+  }
+}

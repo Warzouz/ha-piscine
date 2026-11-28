@@ -1,0 +1,13 @@
+{
+  "domain": "piscine_intex",
+  "name": "Piscine Intex",
+  "codeowners": ["@Warzouz"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/Warzouz/ha-piscine",
+  "integration_type": "device",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/Warzouz/ha-piscine/issues",
+  "requirements": [],
+  "version": "1.0.0"
+}
