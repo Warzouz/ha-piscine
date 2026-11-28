@@ -170,3 +170,42 @@ async def test_unload(hass, entry, client):
     await setup(hass, entry)
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert entry.state is ConfigEntryState.NOT_LOADED
+
+
+async def test_checklist_has_descriptions(hass, entry, client):
+    await setup(hass, entry)
+    switch = f"switch.{P}_winter_mode"
+    todo = f"todo.{P}_checklist"
+    await hass.services.async_call("switch", "turn_on", {"entity_id": switch}, blocking=True)
+    await hass.async_block_till_done()
+    items = await hass.services.async_call(
+        "todo", "get_items", {"entity_id": todo}, blocking=True, return_response=True
+    )
+    rows = items[todo]["items"]
+    assert all(row.get("description") for row in rows)
+    assert all(len(row["summary"]) <= 36 for row in rows)
+    ph = next(row for row in rows if "pH" in row["summary"])
+    assert "7,2" in ph["summary"] and "bandelettes" in ph["description"]
+
+
+def test_old_checklist_is_upgraded_and_keeps_ticks():
+    from custom_components.piscine_intex.store import PoolStore
+
+    store = PoolStore.__new__(PoolStore)
+    store.winter_mode = True
+    store.items = [
+        {"uid": "a", "summary": "Attendre une eau à moins de 12 °C avant de commencer", "done": True},
+        {"uid": "b", "summary": "Nettoyer le bassin : épuisette, brosse, robot (fond et parois)", "done": True},
+        {"uid": "c", "summary": "Régler le pH entre 7,0 et 7,4", "done": False},
+        {"uid": "d", "summary": "Acheter des bandelettes", "done": False},
+    ]
+    assert store._refresh_steps() is True
+    by_key = {item["key"]: item for item in store.items if item["key"]}
+    assert [item["key"] for item in store.items[: len(WINTERIZE)]] == [s.key for s in WINTERIZE]
+    assert by_key["w_temp"]["done"] and by_key["w_clean"]["done"]
+    assert not by_key["w_ph"]["done"] and not by_key["w_decision"]["done"]
+    assert store.items[-1]["summary"] == "Acheter des bandelettes"
+    # Une seconde passe ne change plus rien et garde les identifiants.
+    uids = [item["uid"] for item in store.items]
+    assert store._refresh_steps() is False
+    assert [item["uid"] for item in store.items] == uids

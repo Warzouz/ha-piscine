@@ -40,7 +40,7 @@ MEASURE_DPS = frozenset(m.dp for m in MEASURES.values())
 
 # Plages de confort usuelles pour une piscine au chlore.
 TARGETS: dict[str, tuple[float, float]] = {
-    "ph": (7.0, 7.6),
+    "ph": (7.2, 7.6),
     "free_chlorine": (1.0, 3.0),
 }
 

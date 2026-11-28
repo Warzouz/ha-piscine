@@ -30,6 +30,7 @@ class ChecklistEntity(PiscineEntity, TodoListEntity):
         TodoListEntityFeature.CREATE_TODO_ITEM
         | TodoListEntityFeature.UPDATE_TODO_ITEM
         | TodoListEntityFeature.DELETE_TODO_ITEM
+        | TodoListEntityFeature.SET_DESCRIPTION_ON_ITEM
     )
 
     def __init__(self, coordinator: PiscineCoordinator) -> None:
@@ -41,6 +42,7 @@ class ChecklistEntity(PiscineEntity, TodoListEntity):
             TodoItem(
                 uid=item["uid"],
                 summary=item["summary"],
+                description=item.get("description") or None,
                 status=TodoItemStatus.COMPLETED if item["done"] else TodoItemStatus.NEEDS_ACTION,
             )
             for item in self.coordinator.store.items
@@ -51,13 +53,14 @@ class ChecklistEntity(PiscineEntity, TodoListEntity):
         return {"liste": title_for(self.coordinator.store.winter_mode)}
 
     async def async_create_todo_item(self, item: TodoItem) -> None:
-        self.coordinator.store.async_add(item.summary or "")
+        self.coordinator.store.async_add(item.summary or "", item.description)
 
     async def async_update_todo_item(self, item: TodoItem) -> None:
         self.coordinator.store.async_update(
             item.uid or "",
             item.summary,
             None if item.status is None else item.status == TodoItemStatus.COMPLETED,
+            item.description,
         )
 
     async def async_delete_todo_items(self, uids: list[str]) -> None:

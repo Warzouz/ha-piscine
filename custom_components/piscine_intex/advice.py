@@ -243,7 +243,7 @@ def _water_advice(
     ph = state.value("ph", now, max_age)
     chlorine = state.value("free_chlorine", now, max_age)
     water = state.value("temperature", now, max_age)
-    ph_ok = ph is None or 7.0 <= ph <= 7.6
+    ph_ok = ph is None or 7.2 <= ph <= 7.6
 
     if ph is not None and ph > 7.6:
         out.append(
@@ -252,19 +252,19 @@ def _water_advice(
                 severity=Severity.ACTION if ph >= 7.8 else Severity.CONSEIL,
                 title="pH trop haut",
                 message=(
-                    f"pH à {_fmt(ph)} (cible 7,0 à 7,4). Ajouter du pH moins, filtration en marche, "
+                    f"pH à {_fmt(ph)} (cible 7,2 à 7,6). Ajouter du pH moins, filtration en marche, "
                     "puis remesurer après 6 h. Le chlore agit mal tant que le pH est haut."
                 ),
                 url=DOC_PH,
             )
         )
-    elif ph is not None and ph < 7.0:
+    elif ph is not None and ph < 7.2:
         out.append(
             Advice(
                 code="ph_bas",
                 severity=Severity.ACTION if ph <= 6.8 else Severity.CONSEIL,
                 title="pH trop bas",
-                message=f"pH à {_fmt(ph)} (cible 7,0 à 7,4). Ajouter du pH plus, filtration en marche.",
+                message=f"pH à {_fmt(ph)} (cible 7,2 à 7,6). Ajouter du pH plus, filtration en marche.",
                 url=DOC_PH,
             )
         )
