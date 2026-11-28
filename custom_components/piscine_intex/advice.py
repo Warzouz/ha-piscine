@@ -13,29 +13,28 @@ from typing import Any
 
 from .models import AnalyzerState
 
+# Les liens ouvrent les notices Intex elles-mêmes, pas des sites de conseils.
 DOC_ANALYSEUR = "https://www.piscine-center.net/pdf/telechargement/76383/28607-notice-version-1-2--76383.pdf"
-DOC_HIVERNAGE = "https://piscineinfoservice.com/hivernage/comment-hiverner-piscine-intex"
-DOC_HIVERNAGE_HORS_SOL = "https://www.guide-piscine.fr/hivernage-type-piscine/hivernage-piscine-hors-sol-entretien-252_A"
-DOC_PH = "https://www.guide-piscine.fr/traitement-de-l-eau/le-ph-de-l-eau-de-piscine-34_A"
-DOC_SEL = "https://www.guide-piscine.fr/electrolyse-au-sel/l-electrolyse-au-sel-pour-piscine-58_A"
-DOC_CHLORE = "https://www.guide-piscine.fr/traitement-de-l-eau/le-chlore-pour-piscine-38_A"
+DOC_PISCINE = "https://www.piscine-center.net/pdf/telechargement/14398/piscine-tub-rect-grise-457x274cm-a-975x488cm-rectangular-ultra-frame.pdf"
+DOC_FILTRE = "https://intexfaq.ch/wp-content/uploads/2019/03/261IO_A0_1905_FR-SAND-FILTER-PUMP-SALTWATER-SYSTEM-IO_28680_fr.pdf"
+DOC_HIVERNAGE = DOC_PISCINE
+DOC_HIVERNAGE_HORS_SOL = DOC_PISCINE
+DOC_PH = DOC_FILTRE
+DOC_SEL = DOC_FILTRE
+DOC_CHLORE = DOC_FILTRE
 
-# Seuils (°C) : en dessous de 12 °C d'eau, les algues ne se développent presque
-# plus ; c'est le repère habituel pour hiverner. On ressort au-dessus de 15 °C.
-WATER_WINTER_BELOW = 12.0
-AIR_WINTER_MAX_BELOW = 15.0
+# Seuil de la notice de la piscine (p. 13) : sous 5 °C, vider, démonter et ranger,
+# ou hiverner si on la laisse montée.
+WATER_WINTER_BELOW = 5.0
+AIR_WINTER_MIN_BELOW = 5.0
 AIR_SPRING_MAX_ABOVE = 18.0
 FROST_BELOW = 0.0
 HARD_FROST_BELOW = -5.0
 BATTERY_LOW = 20
 # Notice du WA510 : ne pas laisser l'appareil dans une eau à moins de 5 °C.
 ANALYZER_MIN_WATER = 5.0
-# Pluie d'une journée (mm) à partir de laquelle la bâche d'hiver se charge d'eau.
-HEAVY_RAIN_MM = 15.0
-SNOW_CONDITIONS = {"snowy", "snowy-rainy"}
-# Jours du mois où le suivi d'hiver est rappelé, et mois où l'analyseur rangé
-# doit être rechargé (notice : tous les 3 mois ; hivernage commencé fin novembre).
-WINTER_CHECK_DAYS = (1, 15)
+# Mois où l'analyseur rangé doit être rechargé (notice : tous les 3 mois ;
+# hivernage commencé fin novembre).
 ANALYZER_RECHARGE_MONTHS = (2, 5)
 # Le chlore libre est calculé par l'appareil à partir de l'ORP et du pH.
 CHLORINE_NOTE = " Valeur indicative (calculée par l'analyseur) : confirmer avec une bandelette."
@@ -119,72 +118,33 @@ def _week(forecast: list[DayForecast], now: datetime) -> list[DayForecast]:
 
 
 FROST_CHECKS = (
-    "Filtration : la faire tourner la nuit (hors-gel) ou, si elle est arrêtée, vider pompe, cuve du filtre et tuyaux",
-    "Ranger à l'abri du gel la pompe et le filtre s'ils sont démontés",
-    "Mettre en place le flotteur ou coussin d'hivernage (compensateur de glace)",
-    "Vérifier que la bâche est bien tendue et fixée",
-    "Sortir l'analyseur de l'eau et le ranger hors gel",
+    "Notice piscine : sous 5 °C, vider, démonter et ranger la piscine, ou l'hiverner si elle reste montée",
+    "Notice filtre : vider la cuve et ranger pompe et filtre hors gel",
+    "Notice analyseur : le sortir de l'eau sous 5 °C",
 )
 
 
 WINTER_FROST_CHECKS = (
-    "Coussin d'air toujours gonflé et au centre, sous la bâche",
-    "Bâche tendue, cordon serré, pas de poche d'eau dessus",
-    "Pompe, filtre, tuyaux et analyseur bien rangés hors gel",
-    "Ne pas casser la glace si l'eau gèle : les éclats abîment le liner",
+    "Pompe, filtre et tuyaux rangés hors gel",
+    "Analyseur rentré",
+    "Bâche Intex en place",
 )
 
 
-def _winter_advice(week: list[DayForecast], now: datetime, done: bool) -> list[Advice]:
-    """Conseils propres à l'hivernage : charge sur la bâche et suivi régulier."""
-    out: list[Advice] = []
-    soon = [d for d in week if d.day <= now + timedelta(days=3)]
-    snow = next((d for d in soon if d.condition in SNOW_CONDITIONS), None)
-    rain = max((d.precipitation or 0.0 for d in soon), default=0.0)
-    if snow is not None or rain >= HEAVY_RAIN_MM:
-        what = (
-            f"Neige annoncée le {snow.day:%d/%m}"
-            if snow is not None
-            else f"Forte pluie annoncée ({_fmt(rain)} mm sur une journée)"
-        )
-        out.append(
-            Advice(
-                code="bache_neige" if snow is not None else "bache_pluie",
-                severity=Severity.ACTION,
-                title="Bâche à dégager après " + ("la neige" if snow is not None else "la pluie"),
-                message=(
-                    f"{what}. Ensuite, enlever ce qui s'accumule sur la bâche d'hiver : "
-                    "le poids tire sur le cordon et sur la structure."
-                ),
-                url=DOC_HIVERNAGE,
-                checks=(
-                    "Pousser l'eau ou la neige vers le bord avec un balai doux, sans monter dessus",
-                    "Vérifier que le coussin d'air est toujours gonflé",
-                    "Resserrer le cordon de la bâche",
-                ),
-            )
-        )
+def _winter_advice(now: datetime, done: bool) -> list[Advice]:
+    """Rappel de la notice de l'analyseur : le recharger tous les 3 mois quand il est rangé."""
     local = now.astimezone()
-    if done and local.day in WINTER_CHECK_DAYS:
-        checks = [
-            "Enlever l'eau et les feuilles de la bâche",
-            "Vérifier le cordon de la bâche et le coussin d'air",
-            "Soulever un coin : l'eau doit rester claire, sans odeur ni dépôt vert",
-            "Contrôler que les deux vannes ne fuient pas",
-        ]
-        if local.day == 1 and local.month in ANALYZER_RECHARGE_MONTHS:
-            checks.append("Recharger l'analyseur rangé et remouiller les capuchons des capteurs")
-        out.append(
-            Advice(
-                code="suivi_hiver",
-                severity=Severity.ACTION,
-                title="Contrôle d'hiver de la piscine",
-                message="Tour de contrôle des 15 jours, 5 minutes.",
-                url=DOC_HIVERNAGE,
-                checks=tuple(checks),
-            )
+    if not (done and local.day == 1 and local.month in ANALYZER_RECHARGE_MONTHS):
+        return []
+    return [
+        Advice(
+            code="recharge_analyseur",
+            severity=Severity.ACTION,
+            title="Recharger l'analyseur rangé",
+            message="La notice demande de le recharger tous les 3 mois et de garder les capuchons des sondes humides.",
+            url=DOC_ANALYSEUR,
         )
-    return out
+    ]
 
 
 def compute(
@@ -261,7 +221,7 @@ def compute(
                     url=DOC_HIVERNAGE,
                 )
             )
-        advice.extend(_winter_advice(week, now, done=bool(steps) and not todo))
+        advice.extend(_winter_advice(now, done=bool(steps) and not todo))
         return _sorted(advice)
 
     # --- Saison : analyseur ---
@@ -308,13 +268,12 @@ def compute(
             )
         advice.extend(_water_advice(state, now, max_age, salt))
 
-    # --- Saison : faut-il hiverner ? ---
-    cold_week = len(maxs) >= 4 and max(maxs) < AIR_WINTER_MAX_BELOW
-    if (water is not None and water < WATER_WINTER_BELOW) or cold_week:
+    # --- Saison : faut-il hiverner ? (seuil de la notice : 5 °C) ---
+    cold_air = coldest is not None and coldest < AIR_WINTER_MIN_BELOW
+    cold_water = water is not None and water < WATER_WINTER_BELOW
+    if cold_air or cold_water:
         reason = (
-            f"L'eau est à {_fmt(water)} °C"
-            if water is not None and water < WATER_WINTER_BELOW
-            else f"Pas plus de {_fmt(max(maxs))} °C prévus cette semaine"
+            f"L'eau est à {_fmt(water)} °C" if cold_water else f"{_fmt(coldest)} °C annoncés cette semaine"
         )
         advice.append(
             Advice(
@@ -322,10 +281,10 @@ def compute(
                 severity=Severity.CONSEIL,
                 title="Moment de passer en hivernage",
                 message=(
-                    f"{reason}. Sous {int(WATER_WINTER_BELOW)} °C d'eau, les algues ne poussent "
-                    "presque plus : c'est le bon moment pour hiverner (checklist dans HA)."
+                    f"{reason}. Sous 5 °C, la notice Intex demande de vider et ranger la piscine, "
+                    "ou de l'hiverner si elle reste montée (checklist dans HA)."
                 ),
-                url=DOC_HIVERNAGE,
+                url=DOC_PISCINE,
             )
         )
     return _sorted(advice)
@@ -364,7 +323,7 @@ def _water_advice(
             )
         )
 
-    if chlorine is not None and chlorine < 1.0:
+    if chlorine is not None and chlorine < 0.5:
         shock = chlorine < 0.3 and water is not None and water >= 25
         first = "" if ph_ok else "Corriger d'abord le pH, puis "
         if salt:
@@ -382,7 +341,7 @@ def _water_advice(
                 severity=Severity.URGENT if shock else Severity.ACTION,
                 title="Chlore choc conseillé" if shock else "Chlore trop bas",
                 message=(
-                    f"Chlore libre à {_fmt(chlorine)} ppm (cible 1 à 3). "
+                    f"Chlore libre à {_fmt(chlorine)} ppm (cible 0,5 à 3). "
                     f"{first}{action}"
                     + (f" : l'eau à {_fmt(water)} °C favorise les algues." if shock else ".")
                     + CHLORINE_NOTE

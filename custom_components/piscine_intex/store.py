@@ -41,6 +41,7 @@ class PoolStore:
         changed = self._refresh_steps()
         if "supplies" in data:
             self.supplies = list(data["supplies"])
+            changed = self._refresh_supplies() or changed
         else:
             # Première fois : liste de départ, tout « à contrôler ».
             self.supplies = [_item(step) for step in SUPPLIES]
@@ -50,6 +51,29 @@ class PoolStore:
 
     def _data(self) -> dict[str, Any]:
         return {"winter_mode": self.winter_mode, "items": self.items, "supplies": self.supplies}
+
+    def _refresh_supplies(self) -> bool:
+        """Aligne les produits proposés sur la liste actuelle.
+
+        Les lignes ajoutées à la main et celles déjà cochées « en stock » sont gardées.
+        """
+        steps = {step.key: step for step in SUPPLIES}
+        fresh: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        for item in self.supplies:
+            key = item.get("key")
+            if key is None:
+                fresh.append(item)
+            elif key in steps:
+                seen.add(key)
+                step = steps[key]
+                fresh.append({**item, "summary": step.summary, "description": step.description})
+            elif item.get("done"):
+                fresh.append({**item, "key": None})
+        fresh += [_item(step) for step in SUPPLIES if step.key not in seen and not self.supplies]
+        changed = fresh != self.supplies
+        self.supplies = fresh
+        return changed
 
     def _refresh_steps(self) -> bool:
         """Aligne la liste en cours sur le texte actuel des étapes.

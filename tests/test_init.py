@@ -184,8 +184,7 @@ async def test_checklist_has_descriptions(hass, entry, client):
     rows = items[todo]["items"]
     assert all(row.get("description") for row in rows)
     assert all(len(row["summary"]) <= 36 for row in rows)
-    ph = next(row for row in rows if "pH" in row["summary"])
-    assert "7,2" in ph["summary"] and "bandelettes" in ph["description"]
+    assert all("Notice" in row["description"] for row in rows)
 
 
 def test_old_checklist_is_upgraded_and_keeps_ticks():
@@ -202,8 +201,8 @@ def test_old_checklist_is_upgraded_and_keeps_ticks():
     assert store._refresh_steps() is True
     by_key = {item["key"]: item for item in store.items if item["key"]}
     assert [item["key"] for item in store.items[: len(WINTERIZE)]] == [s.key for s in WINTERIZE]
-    assert by_key["w_temp"]["done"] and by_key["w_clean"]["done"]
-    assert not by_key["w_ph"]["done"] and not by_key["w_decision"]["done"]
+    assert by_key["w_clean"]["done"] and "w_temp" not in by_key
+    assert not by_key["w_valves"]["done"] and not by_key["w_decision"]["done"]
     assert store.items[-1]["summary"] == "Acheter des bandelettes"
     # Une seconde passe ne change plus rien et garde les identifiants.
     uids = [item["uid"] for item in store.items]
@@ -237,3 +236,21 @@ async def test_supplies_list(hass, entry, client):
     assert rows[0]["summary"] not in state.attributes["a_racheter"]
     # La checklist d'hivernage n'est pas touchée par la liste des produits.
     assert hass.states.get(f"todo.{P}_checklist").state == "0"
+
+
+def test_supplies_are_shortened_but_ticks_and_own_lines_stay():
+    from custom_components.piscine_intex.checklists import SUPPLIES
+    from custom_components.piscine_intex.store import PoolStore
+
+    store = PoolStore.__new__(PoolStore)
+    store.supplies = [
+        {"uid": "a", "key": "s_salt", "summary": "Sel pour piscine", "description": "x", "done": True},
+        {"uid": "b", "key": "s_grease", "summary": "Graisse silicone", "description": "x", "done": False},
+        {"uid": "c", "key": "s_patch", "summary": "Rustines pour liner", "description": "x", "done": True},
+        {"uid": "d", "key": None, "summary": "Anti-algues", "description": None, "done": False},
+    ]
+    assert store._refresh_supplies() is True
+    assert [i["summary"] for i in store.supplies] == ["Sel pour piscine", "Rustines pour liner", "Anti-algues"]
+    assert store.supplies[0]["done"] and "Notice filtre" in store.supplies[0]["description"]
+    assert store._refresh_supplies() is False
+    assert len(SUPPLIES) == 6
