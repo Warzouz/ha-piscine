@@ -17,6 +17,9 @@ from .models import AnalyzerState
 DOC_ANALYSEUR = "https://www.piscine-center.net/pdf/telechargement/76383/28607-notice-version-1-2--76383.pdf"
 DOC_PISCINE = "https://www.piscine-center.net/pdf/telechargement/14398/piscine-tub-rect-grise-457x274cm-a-975x488cm-rectangular-ultra-frame.pdf"
 DOC_FILTRE = "https://intexfaq.ch/wp-content/uploads/2019/03/261IO_A0_1905_FR-SAND-FILTER-PUMP-SALTWATER-SYSTEM-IO_28680_fr.pdf"
+DOC_GUIDE_INTEX = "https://piscineinfoservice.com/hivernage/comment-hiverner-piscine-intex"
+# Pluie d'une journée (mm) à partir de laquelle la bâche d'hiver se charge d'eau.
+HEAVY_RAIN_MM = 15.0
 DOC_HIVERNAGE = DOC_PISCINE
 DOC_HIVERNAGE_HORS_SOL = DOC_PISCINE
 DOC_PH = DOC_FILTRE
@@ -131,12 +134,29 @@ WINTER_FROST_CHECKS = (
 )
 
 
-def _winter_advice(now: datetime, done: bool) -> list[Advice]:
-    """Rappel de la notice de l'analyseur : le recharger tous les 3 mois quand il est rangé."""
+def _winter_advice(week: list[DayForecast], now: datetime, done: bool) -> list[Advice]:
+    """Hivernage : eau sur la bâche (conseil de guide) et recharge de l'analyseur (notice)."""
+    out: list[Advice] = []
+    soon = [d for d in week if d.day <= now + timedelta(days=3)]
+    rain = max((d.precipitation or 0.0 for d in soon), default=0.0)
+    if rain >= HEAVY_RAIN_MM:
+        out.append(
+            Advice(
+                code="bache_pluie",
+                severity=Severity.ACTION,
+                title="Bâche à vider après la pluie",
+                message=(
+                    f"Forte pluie annoncée ({_fmt(rain)} mm sur une journée). Ensuite, enlever l'eau "
+                    "qui stagne sur la bâche : son poids l'abîme. "
+                    "Conseil du guide Piscine Info Service, pas de la notice Intex."
+                ),
+                url=DOC_GUIDE_INTEX,
+            )
+        )
     local = now.astimezone()
     if not (done and local.day == 1 and local.month in ANALYZER_RECHARGE_MONTHS):
-        return []
-    return [
+        return out
+    return out + [
         Advice(
             code="recharge_analyseur",
             severity=Severity.ACTION,
@@ -221,7 +241,7 @@ def compute(
                     url=DOC_HIVERNAGE,
                 )
             )
-        advice.extend(_winter_advice(now, done=bool(steps) and not todo))
+        advice.extend(_winter_advice(week, now, done=bool(steps) and not todo))
         return _sorted(advice)
 
     # --- Saison : analyseur ---

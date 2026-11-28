@@ -157,9 +157,13 @@ def test_next_step_is_shown_while_winterizing():
     assert "Notice piscine" in advice[0].message
 
 
-def test_no_advice_from_outside_the_intex_manuals():
-    rain = [DayForecast(NOW + timedelta(days=1), 9, 6, precipitation=22.0, condition="snowy")]
-    assert compute(None, True, rain, NOW, MAX_AGE) == []
+def test_cover_tip_on_heavy_rain_names_its_source():
+    rain = [DayForecast(NOW + timedelta(days=1), 9, 6, precipitation=22.0)]
+    advice = compute(None, True, rain, NOW, MAX_AGE)
+    assert codes(advice) == ["bache_pluie"]
+    assert "pas de la notice Intex" in advice[0].message
+    far = [DayForecast(NOW + timedelta(days=6), 9, 6, precipitation=40.0)]
+    assert compute(None, True, far, NOW, MAX_AGE) == []
 
 
 def test_analyzer_recharge_reminder_once_checklist_done():

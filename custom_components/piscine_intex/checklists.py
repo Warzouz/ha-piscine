@@ -20,10 +20,57 @@ DOC_FILTRE = "https://intexfaq.ch/wp-content/uploads/2019/03/261IO_A0_1905_FR-SA
 DOC_ANALYSEUR = "https://www.piscine-center.net/pdf/telechargement/76383/28607-notice-version-1-2--76383.pdf"
 
 
+DOC_GUIDE_INTEX = "https://piscineinfoservice.com/hivernage/comment-hiverner-piscine-intex"
+DOC_GUIDE_HORS_SOL = "https://www.guide-piscine.fr/hivernage-type-piscine/hivernage-piscine-hors-sol-entretien-252_A"
+
+
 class Step(NamedTuple):
     key: str
     summary: str
     description: str
+
+
+class Tip(NamedTuple):
+    """Conseil d'un guide spécialisé, en complément de la notice (jamais à sa place)."""
+
+    text: str
+    source: str
+    url: str
+
+
+# Conseils par étape. Ils viennent de deux guides qui traitent ce matériel :
+# le guide « hiverner une piscine Intex » de Piscine Info Service et le guide
+# « hivernage d'une piscine hors-sol » de Guide-Piscine. Ils sont affichés à
+# part de la notice, avec leur source.
+TIPS: dict[str, Tip] = {
+    "w_decision": Tip(
+        "Hiverner quand il fait autour de 12 °C dehors : sous 13 °C, les algues ne se développent plus.",
+        "Guide-Piscine et Piscine Info Service",
+        DOC_GUIDE_HORS_SOL,
+    ),
+    "w_clean": Tip(
+        "Écumer la surface, aspirer les côtés et le fond, puis équilibrer l'eau "
+        "(alcalinité 100 à 150 ppm).",
+        "Piscine Info Service",
+        DOC_GUIDE_INTEX,
+    ),
+    "w_product": Tip(
+        "Un kit d'hivernage, ou un traitement choc suivi d'un algicide, en filtrant une journée entière.",
+        "Piscine Info Service",
+        DOC_GUIDE_INTEX,
+    ),
+    "w_cover": Tip(
+        "Pendant l'hiver, enlever l'eau qui stagne sur la bâche et regarder l'eau de temps en temps "
+        "(couleur, algues).",
+        "Piscine Info Service et Guide-Piscine",
+        DOC_GUIDE_INTEX,
+    ),
+    "w_filter": Tip(
+        "Stocker pompe, filtre et tuyaux à l'abri du gel, des intempéries et des rongeurs.",
+        "Piscine Info Service",
+        DOC_GUIDE_INTEX,
+    ),
+}
 
 
 WINTERIZE: tuple[Step, ...] = (

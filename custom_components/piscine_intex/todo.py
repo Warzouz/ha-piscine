@@ -13,7 +13,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import PiscineConfigEntry
-from .checklists import title_for
+from .checklists import TIPS, title_for
 from .coordinator import PiscineCoordinator
 from .entity import PiscineEntity
 
@@ -63,7 +63,21 @@ class ChecklistEntity(PiscineEntity, TodoListEntity):
                 "liste": "Produits et matériel",
                 "a_racheter": [item["summary"] for item in self._rows if not item["done"]],
             }
-        return {"liste": title_for(self.coordinator.store.winter_mode)}
+        return {
+            "liste": title_for(self.coordinator.store.winter_mode),
+            # Conseils de guides spécialisés, à afficher à part de la notice.
+            "conseils": [
+                {
+                    "uid": item["uid"],
+                    "etape": item["summary"],
+                    "conseil": TIPS[item["key"]].text,
+                    "source": TIPS[item["key"]].source,
+                    "lien": TIPS[item["key"]].url,
+                }
+                for item in self._rows
+                if item.get("key") in TIPS
+            ],
+        }
 
     async def async_create_todo_item(self, item: TodoItem) -> None:
         self.coordinator.store.async_add(item.summary or "", item.description, self._supplies)

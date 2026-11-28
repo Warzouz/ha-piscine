@@ -185,6 +185,9 @@ async def test_checklist_has_descriptions(hass, entry, client):
     assert all(row.get("description") for row in rows)
     assert all(len(row["summary"]) <= 36 for row in rows)
     assert all("Notice" in row["description"] for row in rows)
+    tips = hass.states.get(todo).attributes["conseils"]
+    assert {tip["uid"] for tip in tips} <= {row["uid"] for row in rows}
+    assert tips and all(tip["source"] and tip["lien"].startswith("https://") for tip in tips)
 
 
 def test_old_checklist_is_upgraded_and_keeps_ticks():
